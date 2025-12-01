@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>MemoryTest.io – Number Memory Game</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #111827;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.15);
+      --success: #22c55e;
+      --error: #ef4444;
+      --text-main: #e5e7eb;
+      --text-muted: #9ca3af;
+      --border: #1f2933;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      background: radial-gradient(circle at top, #1f2937 0, var(--bg) 50%);
+      color: var(--text-main);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        sans-serif;
+    }
+
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .game-root {
+      width: 100%;
+      height: 100vh;
+      max-width: 900px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .top-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .game-title {
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .subtitle {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .level-tracker {
+      display: grid;
+      grid-template-columns: repeat(20, minmax(0, 1fr));
+      gap: 4px;
+      padding: 6px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border);
+    }
+
+    .level-cell {
+      height: 14px;
+      border-radius: 999px;
+      background: #020617;
+      border: 1px solid #1e293b;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .level-cell::after {
+      content: attr(data-level);
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.55rem;
+      color: var(--text-muted);
+    }
+
+    .level-cell.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.5);
+    }
+
+    .level-cell.correct {
+      background: var(--success);
+      border-color: #16a34a;
+      box-shadow: 0 0 6px rgba(34, 197, 94, 0.8);
+      color: #022c22;
+    }
+
+    .level-cell.wrong {
+      background: var(--error);
+      border-color: #b91c1c;
+      box-shadow: 0 0 6px rgba(248, 113, 113, 0.8);
+      color: #450a0a;
+    }
+
+    .main-card {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(
+        to bottom right,
+        rgba(15, 23, 42, 0.95),
+        rgba(0, 0, 0, 0.95)
+      );
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      box-shadow:
+        0 12px 40px rgba(0, 0, 0, 0.7),
+        0 0 0 1px rgba(148, 163, 184, 0.06);
+      padding: 20px;
+      overflow: hidden;
+    }
+
+    .screen {
+      flex: 1;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 12px;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    .screen h1,
+    .screen h2 {
+      margin: 0 0 12px 0;
+    }
+
+    .welcome-title {
+      font-size: 1.8rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .rules {
+      max-width: 560px;
+      text-align: left;
+      margin: 0 auto 16px auto;
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+      background: rgba(15, 23, 42, 0.9);
+      border-radius: 12px;
+      padding: 12px 14px;
+      border: 1px solid #1f2937;
+    }
+
+    .rules ul {
+      padding-left: 18px;
+      margin: 6px 0 0 0;
+    }
+
+    .rules li {
+      margin-bottom: 4px;
+    }
+
+    .info-badges {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .badge {
+      font-size: 0.8rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      white-space: nowrap;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-top: 8px;
+    }
+
+    .btn {
+      appearance: none;
+      border: none;
+      cursor: pointer;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      background: radial-gradient(circle at top left, #38bdf8, #0ea5e9);
+      color: #0b1120;
+      box-shadow:
+        0 10px 25px rgba(56, 189, 248, 0.45),
+        0 0 0 1px rgba(15, 23, 42, 0.9);
+      transition:
+        transform 0.12s ease-out,
+        box-shadow 0.12s ease-out,
+        filter 0.12s ease-out;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px) scale(1.01);
+      filter: brightness(1.05);
+      box-shadow:
+        0 15px 35px rgba(56, 189, 248, 0.6),
+        0 0 0 1px rgba(15, 23, 42, 0.9);
+    }
+
+    .btn:active {
+      transform: translateY(0) scale(0.99);
+      box-shadow:
+        0 6px 16px rgba(56, 189, 248, 0.4),
+        0 0 0 1px rgba(15, 23, 42, 0.9);
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--text-main);
+      border: 1px solid #4b5563;
+      box-shadow: none;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(15, 23, 42, 0.8);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
+    }
+
+    .status-bar {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 16px;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .status-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid #1f2937;
+    }
+
+    .accent-text {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .number-display {
+      font-size: clamp(1.6rem, 2.4vw + 1rem, 2.4rem);
+      letter-spacing: 0.2em;
+      padding: 14px 18px;
+      border-radius: 14px;
+      background: radial-gradient(circle at top, #020617, #020617 40%, #020617);
+      border: 1px solid #1f2937;
+      box-shadow:
+        0 15px 40px rgba(0, 0, 0, 0.8),
+        0 0 0 1px rgba(15, 23, 42, 0.8);
+      margin-bottom: 10px;
+      max-width: 100%;
+      word-break: break-all;
+    }
+
+    .hint-text {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .timer-bar-wrapper {
+      width: min(420px, 100%);
+      height: 7px;
+      border-radius: 999px;
+      background: #020617;
+      border: 1px solid #111827;
+      overflow: hidden;
+      margin: 8px auto 0 auto;
+    }
+
+    .timer-bar {
+      height: 100%;
+      width: 100%;
+      transform-origin: left center;
+      background: linear-gradient(to right, #22c55e, #eab308, #ef4444);
+      transition: transform 1s linear;
+    }
+
+    .input-area {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .input-area label {
+      text-align: left;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .text-input {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 999px;
+      border: 1px solid #4b5563;
+      background: #020617;
+      color: var(--text-main);
+      font-size: 1rem;
+      outline: none;
+      box-shadow: inset 0 0 0 1px #020617;
+      transition:
+        border-color 0.12s ease-out,
+        box-shadow 0.12s ease-out,
+        background 0.12s ease-out;
+    }
+
+    .text-input:focus {
+      border-color: var(--accent);
+      box-shadow:
+        0 0 0 1px rgba(56, 189, 248, 0.6),
+        0 0 0 9999px rgba(15, 23, 42, 0.7);
+      background: #020617;
+    }
+
+    .feedback {
+      min-height: 18px;
+      font-size: 0.85rem;
+    }
+
+    .feedback.correct {
+      color: var(--success);
+    }
+
+    .feedback.wrong {
+      color: var(--error);
+    }
+
+    .result-score {
+      font-size: 2.4rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .result-max {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .result-rating {
+      font-size: 1rem;
+      margin-bottom: 4px;
+    }
+
+    .result-note {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      max-width: 460px;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 640px) {
+      .main-card {
+        padding: 14px;
+      }
+
+      .welcome-title {
+        font-size: 1.4rem;
+      }
+
+      .game-title {
+        font-size: 1.1rem;
+      }
+
+      .level-tracker {
+        padding-inline: 4px;
+      }
+
+      .number-display {
+        letter-spacing: 0.12em;
+      }
+
+      .input-row {
+        flex-direction: column;
+      }
+
+      .btn {
+        width: 100%;
+        justify-content: center;
+        display: inline-flex;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="game-root">
+    <!-- Top bar with title and 20 level indicators -->
+    <header class="top-bar">
+      <div class="title-row">
+        <div>
+          <div class="game-title">MemoryTest.io</div>
+          <div class="subtitle">Number Memory Challenge · 20 Levels</div>
+        </div>
+        <div class="subtitle" id="topScoreSummary">
+          Max score: 1050
+        </div>
+      </div>
+      <div class="level-tracker" id="levelTracker">
+        <!-- Level cells will be populated by JS -->
+      </div>
+    </header>
+
+    <!-- Main card -->
+    <main class="main-card">
+      <!-- Welcome screen -->
+      <section class="screen active" id="welcomeScreen">
+        <h1 class="welcome-title">Number Memory Game</h1>
+
+        <div class="info-badges">
+          <div class="badge">20 levels</div>
+          <div class="badge">5 seconds per number</div>
+          <div class="badge">Up to 20 digits</div>
+          <div class="badge">Max score: 1050</div>
+        </div>
+
+        <div class="rules">
+          <strong>How to play:</strong>
+          <ul>
+            <li>There are <strong>20 levels</strong>.</li>
+            <li>Level 1 shows a <strong>1-digit number</strong>, level 2 a <strong>2-digit number</strong>, … up to level 20 with a <strong>20-digit number</strong>.</li>
+            <li>For each level you have <strong>5 seconds</strong> to memorize the number.</li>
+            <li>After 5 seconds the number disappears and an input box appears.</li>
+            <li>Type the exact number you saw and submit.</li>
+          </ul>
+          <strong>Scoring:</strong>
+          <ul>
+            <li>Level 1 = 5 points, level 2 = 10 points, … level 20 = 100 points.</li>
+            <li>Total maximum score: <strong>1050 points</strong>.</li>
+            <li>A total score of <strong>840+</strong> is considered <strong>excellent</strong> — the higher, the better.</li>
+          </ul>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn" id="startGameBtn">Start Game</button>
+        </div>
+      </section>
+
+      <!-- Number display screen -->
+      <section class="screen" id="displayScreen">
+        <div class="status-bar">
+          <div class="status-pill">
+            Level <span id="displayLevel" class="accent-text">1</span> / 20
+          </div>
+          <div class="status-pill">
+            Time left: <span id="timeRemaining" class="accent-text">5</span>s
+          </div>
+        </div>
+
+        <p class="hint-text">Memorize this number carefully:</p>
+        <div class="number-display" id="numberDisplay">12345</div>
+
+        <div class="timer-bar-wrapper">
+          <div class="timer-bar" id="timerBar"></div>
+        </div>
+      </section>
+
+      <!-- Input / answer screen -->
+      <section class="screen" id="inputScreen">
+        <div class="status-bar">
+          <div class="status-pill">
+            Level <span id="inputLevel" class="accent-text">1</span> / 20
+          </div>
+        </div>
+
+        <h2>What was the number?</h2>
+        <p class="hint-text">
+          Type the exact number you just saw. No spaces, no commas.
+        </p>
+
+        <div class="input-area">
+          <label for="answerInput">Your answer:</label>
+          <div class="input-row">
+            <input
+              id="answerInput"
+              class="text-input"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              placeholder="Enter the number here"
+            />
+            <button class="btn" id="submitAnswerBtn">Submit</button>
+          </div>
+          <div id="feedback" class="feedback"></div>
+        </div>
+      </section>
+
+      <!-- Final result screen -->
+      <section class="screen" id="resultScreen">
+        <h2>Final Score</h2>
+        <div class="result-score" id="finalScore">0</div>
+        <div class="result-max">out of 1050 points</div>
+        <div class="result-rating" id="ratingText">Keep practicing!</div>
+        <p class="result-note">
+          A total score of <span class="accent-text">840+</span> is considered
+          <strong>excellent</strong> for this challenge. The higher your score,
+          the stronger your number memory is.
+        </p>
+        <div class="btn-row" style="margin-top: 16px">
+          <button class="btn" id="playAgainBtn">Play Again</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // --- Game configuration ---
+    const TOTAL_LEVELS = 20;
+    const DISPLAY_TIME_SECONDS = 5;
+
+    // --- Game state ---
+    let currentLevel = 0; // 1-based in UI, but 0-based internal array index
+    let currentNumber = "";
+    let countdown = DISPLAY_TIME_SECONDS;
+    let displayTimer = null;
+    let scores = new Array(TOTAL_LEVELS).fill(0);
+
+    // --- DOM elements ---
+    const levelTracker = document.getElementById("levelTracker");
+    const topScoreSummary = document.getElementById("topScoreSummary");
+
+    const welcomeScreen = document.getElementById("welcomeScreen");
+    const displayScreen = document.getElementById("displayScreen");
+    const inputScreen = document.getElementById("inputScreen");
+    const resultScreen = document.getElementById("resultScreen");
+
+    const startGameBtn = document.getElementById("startGameBtn");
+    const submitAnswerBtn = document.getElementById("submitAnswerBtn");
+    const playAgainBtn = document.getElementById("playAgainBtn");
+
+    const displayLevelSpan = document.getElementById("displayLevel");
+    const inputLevelSpan = document.getElementById("inputLevel");
+    const timeRemainingSpan = document.getElementById("timeRemaining");
+    const numberDisplay = document.getElementById("numberDisplay");
+    const timerBar = document.getElementById("timerBar");
+
+    const answerInput = document.getElementById("answerInput");
+    const feedbackEl = document.getElementById("feedback");
+    const finalScoreEl = document.getElementById("finalScore");
+    const ratingTextEl = document.getElementById("ratingText");
+
+    // --- Initialize level tracker cells ---
+    function initLevelTracker() {
+      levelTracker.innerHTML = "";
+      for (let i = 1; i <= TOTAL_LEVELS; i++) {
+        const cell = document.createElement("div");
+        cell.className = "level-cell";
+        cell.dataset.level = i;
+        levelTracker.appendChild(cell);
+      }
+    }
+
+    // --- Helper: switch visible screen ---
+    function showScreen(screenEl) {
+      [welcomeScreen, displayScreen, inputScreen, resultScreen].forEach(
+        (el) => {
+          el.classList.toggle("active", el === screenEl);
+        }
+      );
+    }
+
+    // --- Helper: generate a random number string with a given digit length ---
+    function generateNumberWithDigits(digits) {
+      if (digits <= 0) return "";
+
+      let result = "";
+      // First digit: 1-9 (no leading zero)
+      const firstDigit = Math.floor(Math.random() * 9) + 1;
+      result += firstDigit.toString();
+
+      // Remaining digits: 0-9
+      for (let i = 1; i < digits; i++) {
+        const d = Math.floor(Math.random() * 10);
+        result += d.toString();
+      }
+
+      return result;
+    }
+
+    // --- Helper: level -> score for that level (5, 10, ..., 100) ---
+    function scoreForLevel(level) {
+      return level * 5;
+    }
+
+    // --- Helper: update top tracker visual state ---
+    function updateLevelTrackerVisual() {
+      const cells = levelTracker.querySelectorAll(".level-cell");
+      cells.forEach((cell, index) => {
+        cell.classList.remove("active");
+
+        const levelIndex = index; // 0-based
+        const levelScore = scores[levelIndex];
+        cell.classList.remove("correct", "wrong");
+
+        if (levelScore > 0) {
+          cell.classList.add("correct");
+        } else if (levelIndex < currentLevel - 1) {
+          // Completed but with 0 score -> wrong
+          cell.classList.add("wrong");
+        }
+
+        if (levelIndex === currentLevel - 1 && currentLevel > 0) {
+          cell.classList.add("active");
+        }
+      });
+
+      const currentTotal = scores.reduce((sum, v) => sum + v, 0);
+      topScoreSummary.textContent = `Current score: ${currentTotal} / 1050`;
+    }
+
+    // --- Start game (from welcome or replay) ---
+    function startGame() {
+      scores = new Array(TOTAL_LEVELS).fill(0);
+      currentLevel = 0;
+      feedbackEl.textContent = "";
+      feedbackEl.className = "feedback";
+      initLevelTracker();
+      updateLevelTrackerVisual();
+      startLevel(1);
+    }
+
+    // --- Start a specific level ---
+    function startLevel(level) {
+      clearInterval(displayTimer);
+
+      currentLevel = level;
+      countdown = DISPLAY_TIME_SECONDS;
+
+      currentNumber = generateNumberWithDigits(level);
+      numberDisplay.textContent = currentNumber;
+      displayLevelSpan.textContent = currentLevel;
+      inputLevelSpan.textContent = currentLevel;
+
+      timeRemainingSpan.textContent = countdown;
+      timerBar.style.transform = "scaleX(1)";
+
+      feedbackEl.textContent = "";
+      feedbackEl.className = "feedback";
+
+      updateLevelTrackerVisual();
+      showScreen(displayScreen);
+
+      // Start countdown
+      displayTimer = setInterval(() => {
+        countdown--;
+        if (countdown < 0) countdown = 0;
+        timeRemainingSpan.textContent = countdown;
+
+        const progressScale = countdown / DISPLAY_TIME_SECONDS;
+        timerBar.style.transform = `scaleX(${progressScale})`;
+
+        if (countdown <= 0) {
+          clearInterval(displayTimer);
+          // Move to input screen
+          showInputScreen();
+        }
+      }, 1000);
+    }
+
+    // --- Show the input screen for the current level ---
+    function showInputScreen() {
+      showScreen(inputScreen);
+      answerInput.value = "";
+      answerInput.focus();
+    }
+
+    // --- Handle answer submission ---
+    function handleAnswerSubmit() {
+      if (currentLevel < 1 || currentLevel > TOTAL_LEVELS) return;
+
+      const userAnswer = answerInput.value.trim();
+      const correct = userAnswer === currentNumber;
+
+      if (correct) {
+        scores[currentLevel - 1] = scoreForLevel(currentLevel);
+        feedbackEl.textContent = "Correct! Well done.";
+        feedbackEl.className = "feedback correct";
+      } else {
+        scores[currentLevel - 1] = 0;
+        feedbackEl.textContent = "Not quite. The correct number was: " + currentNumber;
+        feedbackEl.className = "feedback wrong";
+      }
+
+      updateLevelTrackerVisual();
+
+      // Move to next level or show result after a short delay
+      const isLastLevel = currentLevel === TOTAL_LEVELS;
+
+      setTimeout(() => {
+        if (isLastLevel) {
+          showFinalResult();
+        } else {
+          startLevel(currentLevel + 1);
+        }
+      }, 1100);
+    }
+
+    // --- Show final result / summary ---
+    function showFinalResult() {
+      const totalScore = scores.reduce((sum, v) => sum + v, 0);
+      finalScoreEl.textContent = totalScore.toString();
+
+      let ratingText = "Keep practicing! Your memory can still be improved.";
+      if (totalScore >= 840) {
+        ratingText = "Excellent! Your number memory is outstanding.";
+      } else if (totalScore >= 600) {
+        ratingText = "Great job! Your memory is strong, keep pushing for 840+.";
+      }
+      ratingTextEl.textContent = ratingText;
+
+      showScreen(resultScreen);
+    }
+
+    // --- Event listeners ---
+    startGameBtn.addEventListener("click", startGame);
+
+    submitAnswerBtn.addEventListener("click", handleAnswerSubmit);
+
+    answerInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        handleAnswerSubmit();
+      }
+    });
+
+    playAgainBtn.addEventListener("click", () => {
+      showScreen(welcomeScreen);
+      topScoreSummary.textContent = "Max score: 1050";
+      initLevelTracker();
+    });
+
+    // Prevent accidental text selection / double-click behaviour that might be annoying in iframe
+    document.addEventListener("mousedown", (event) => {
+      if (event.detail > 1) {
+        event.preventDefault();
+      }
+    });
+
+    // --- Initial setup ---
+    initLevelTracker();
+  </script>
+</body>
+</html>
